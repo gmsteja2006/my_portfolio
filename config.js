@@ -193,7 +193,7 @@ window.PORTFOLIO_CONFIG = {
       description: "Responsive and visually interactive task management platform built to streamline and organize complex workflows. Integrated with MongoDB backend supporting 200+ task records with ultra-efficient retrieval.",
       tags: ["HTML5", "CSS3", "JavaScript", "MongoDB", "REST APIs"],
       metrics: "200+ Task Records Handled",
-      liveUrl: "https://github.com/gmsteja2006/TO-DO-LIST-OF-APPLICATIONS",
+      liveUrl: "https://to-do-list-zzz19.vercel.app/",
       githubUrl: "https://github.com/gmsteja2006/TO-DO-LIST-OF-APPLICATIONS",
       color: "#3B82F6"
     },
@@ -204,7 +204,7 @@ window.PORTFOLIO_CONFIG = {
       description: "Robust e-commerce application enabling comprehensive product browsing, cart state management, dynamic quantity updates, and seamless checkout workflows with JDBC-backed SQL query optimization.",
       tags: ["Java", "JDBC", "SQL", "Database Systems", "OOP"],
       metrics: "ACID Compliant Database",
-      liveUrl: "https://github.com/gmsteja2006/Online-shopping-cart",
+      liveUrl: "https://online-shopping-cart-ruddy.vercel.app/",
       githubUrl: "https://github.com/gmsteja2006/Online-shopping-cart",
       color: "#10B981"
     }
