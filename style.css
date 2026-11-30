@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PORTFOLIO STYLESHEET — SRI TECH INTERACTIVE HERO REVEAL
+   PORTFOLIO STYLESHEET — SRI TECH INTERACTIVE HERO
    ========================================================================== */
 
 /* --- CSS Variables / Design Tokens --- */
@@ -835,12 +835,8 @@ body.theme-dark .portrait-white {
   visibility: visible;
 }
 
-.hidden-source {
-  display: none !important;
-}
-
-/* Cyber Canvas Overlay */
-.cyber-portrait {
+/* Suit Reveal Canvas Overlay */
+.reveal-portrait {
   z-index: 3;
   pointer-events: none;
 }

@@ -1,5 +1,5 @@
 /**
- * PORTFOLIO CORE APPLICATION & INTERACTIVE REVEAL ENGINE
+ * PORTFOLIO CORE APPLICATION & INTERACTIVE SUIT REVEAL ENGINE
  * SRI TECH Editorial Portfolio Specification
  */
 
@@ -334,24 +334,28 @@
     if (el && value !== undefined) el.textContent = value;
   }
 
-  // --- 5. INTERACTIVE ORGANIC CURSOR REVEAL ENGINE ---
+  // --- 5. INTERACTIVE ORGANIC CURSOR SUIT REVEAL ENGINE ---
   /**
-   * PDF Spec Requirements:
-   * - Image 1: Clean base layer
-   * - Image 2: Masked futuristic AI overlay
-   * - Mask: Liquid/blob-like silhouette, continuously morphing edges, soft feathered boundary (250-400px)
+   * - Base layer: black suit in light mode, white suit in dark mode
+   * - Reveal layer: opposite suit shown through an organic cursor mask
+   * - Mask: Liquid/blob-like silhouette, continuously morphing edges
    * - Subtle deformation while moving, slight inertia/lag, 60fps interaction
-   * - Mouse leave: hides Image 2 completely
+   * - Mouse leave: hides the reveal layer completely
    * - Touch/mobile: finger drag controls reveal
    */
   function initHeroRevealEngine() {
     const stage = document.getElementById('portrait-stage');
     const canvas = document.getElementById('reveal-canvas');
-    const cyberImg = document.getElementById('img-cyber');
+    const cleanImg = document.getElementById('img-clean');
+    const whiteImg = document.getElementById('img-white');
     const hintPill = document.getElementById('reveal-hint-pill');
     const cursor = document.getElementById('custom-cursor');
 
-    if (!stage || !canvas || !cyberImg) return;
+    if (!stage || !canvas || !cleanImg || !whiteImg) return;
+
+    function getRevealImage() {
+      return document.body.classList.contains('theme-dark') ? cleanImg : whiteImg;
+    }
 
     const ctx = canvas.getContext('2d');
     let width = 0;
@@ -360,12 +364,8 @@
 
     // Resize canvas to match display container precisely
     function resizeCanvas() {
-      const activeImg = document.body.classList.contains('theme-dark')
-        ? (document.getElementById('img-white') || document.getElementById('img-clean'))
-        : (document.getElementById('img-clean') || document.getElementById('img-white'));
-      const rect = activeImg ? activeImg.getBoundingClientRect() : stage.getBoundingClientRect();
       const stageRect = stage.getBoundingClientRect();
-      
+
       width = stageRect.width;
       height = stageRect.height;
       
@@ -380,17 +380,12 @@
     // Resize listener
     window.addEventListener('resize', resizeCanvas);
 
-    // Ensure cyber image is fully loaded before drawing
-    let imageLoaded = false;
-    if (cyberImg.complete && cyberImg.naturalWidth !== 0) {
-      imageLoaded = true;
-      resizeCanvas();
-    } else {
-      cyberImg.onload = () => {
-        imageLoaded = true;
-        resizeCanvas();
-      };
-    }
+    // Resize once both suit images are available for pixel-perfect alignment
+    [cleanImg, whiteImg].forEach((img) => {
+      if (!img.complete || img.naturalWidth === 0) {
+        img.addEventListener('load', resizeCanvas);
+      }
+    });
 
     // Update coordinates relative to stage
     function updatePointerPosition(clientX, clientY) {
@@ -487,7 +482,7 @@
 
     /**
      * Get the actual rendered rectangle of an image displayed with object-fit: contain.
-     * This lets us draw the canvas cyberImg at the exact same screen position.
+     * This lets us draw the revealed suit at the exact same screen position.
      */
     function getContainedImageRect(img, containerW, containerH) {
       const naturalW = img.naturalWidth || containerW;
@@ -532,7 +527,8 @@
       // Clear Canvas
       ctx.clearRect(0, 0, width, height);
 
-      if (imageLoaded && state.reveal.radius > 0.5) {
+      const revealImg = getRevealImage();
+      if (revealImg && revealImg.complete && revealImg.naturalWidth > 0 && state.reveal.radius > 0.5) {
         ctx.save();
 
         // 1. Create Organic Morphing Path
@@ -541,14 +537,9 @@
         // 2. Clip to organic blob
         ctx.clip();
 
-        // 3. Draw Cybernetic Image pixel-perfectly aligned with the clean portrait
-        const rect = getContainedImageRect(cyberImg, width, height);
-        ctx.drawImage(cyberImg, rect.x, rect.y, rect.w, rect.h);
-
-        // 4. Amber neon glow matching cyber suit accent color
-        ctx.strokeStyle = 'rgba(255, 165, 0, 0.6)';
-        ctx.lineWidth = 3;
-        ctx.stroke();
+        // 3. Draw the opposite suit pixel-perfectly aligned with the base portrait
+        const rect = getContainedImageRect(revealImg, width, height);
+        ctx.drawImage(revealImg, rect.x, rect.y, rect.w, rect.h);
 
         ctx.restore();
       }
