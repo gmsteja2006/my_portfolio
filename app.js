@@ -6,6 +6,15 @@
 (function () {
   'use strict';
 
+  const STORAGE_KEYS = {
+    config: 'portfolio-custom-config',
+    messages: 'portfolio-messages',
+    resumeData: 'portfolio-resume-data',
+    resumeName: 'portfolio-resume-name'
+  };
+  const DEFAULT_RESUME_URL = 'assets/Manikanta_Saran_Teja_Resume.pdf';
+  const DEFAULT_RESUME_NAME = 'Manikanta_Saran_Teja_Resume.pdf';
+
   // --- 1. CONFIGURATION & STATE ---
   let state = {
     theme: localStorage.getItem('portfolio-theme') || 'warm',
@@ -51,6 +60,7 @@
     initNavigation();
     initContactForm();
     initEditModal();
+    initAdminPanel();
     initLiveStatsFetcher();
     
     // Initialize Lucide icons
@@ -334,7 +344,127 @@
     if (el && value !== undefined) el.textContent = value;
   }
 
-  // --- 5. INTERACTIVE ORGANIC CURSOR SUIT REVEAL ENGINE ---
+  // --- 5. SHARED ADMIN STORAGE HELPERS ---
+  function getStoredOverrides() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.config);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveOverrides(patch) {
+    const merged = Object.assign({}, getStoredOverrides(), patch);
+    localStorage.setItem(STORAGE_KEYS.config, JSON.stringify(merged));
+    window.PORTFOLIO_CONFIG = Object.assign({}, window.PORTFOLIO_CONFIG, patch);
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+  }
+
+  function createId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function getStoredMessages() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.messages);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeMessages(messages) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messages));
+    } catch (e) {
+      showToast('Could not save messages in this browser.');
+    }
+    updateAdminMessageIndicators();
+    renderAdminMessagesList();
+  }
+
+  function formatMessageDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+  }
+
+  function updateAdminMessageIndicators() {
+    const unread = getStoredMessages().filter((msg) => !msg.read).length;
+    const badge = document.getElementById('admin-message-badge');
+    const tabCount = document.getElementById('admin-message-tab-count');
+
+    if (badge) {
+      badge.hidden = unread === 0;
+      badge.textContent = unread > 9 ? '9+' : String(unread);
+    }
+    if (tabCount) {
+      tabCount.textContent = unread ? `(${unread})` : '';
+    }
+  }
+
+  function renderAdminMessagesList() {
+    const list = document.getElementById('admin-messages-list');
+    if (!list) return;
+
+    const messages = getStoredMessages();
+    if (!messages.length) {
+      list.innerHTML = '<p class="admin-empty">No messages yet. New contact form submissions will appear here.</p>';
+      return;
+    }
+
+    list.innerHTML = messages.map((msg) => `
+      <article class="admin-message-card${msg.read ? ' is-read' : ''}">
+        <div class="admin-message-head">
+          <div>
+            <strong>${escapeHtml(msg.name)}</strong>
+            <a href="mailto:${escapeHtml(msg.email)}">${escapeHtml(msg.email)}</a>
+          </div>
+          <span class="admin-message-date">${escapeHtml(formatMessageDate(msg.date))}</span>
+        </div>
+        <p class="admin-message-body">${escapeHtml(msg.message).replace(/\n/g, '<br>')}</p>
+        <div class="admin-message-actions">
+          <span class="admin-message-status">${msg.read ? 'READ' : 'NEW'}</span>
+          <button class="admin-mini-btn" type="button" data-toggle-message="${escapeHtml(msg.id)}">${msg.read ? 'MARK UNREAD' : 'MARK READ'}</button>
+          <button class="admin-mini-btn admin-remove-btn" type="button" data-delete-message="${escapeHtml(msg.id)}">DELETE</button>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  function applySavedResume() {
+    const data = localStorage.getItem(STORAGE_KEYS.resumeData);
+    const name = localStorage.getItem(STORAGE_KEYS.resumeName) || DEFAULT_RESUME_NAME;
+    const resumeLinks = document.querySelectorAll('#header-resume-btn, .mobile-resume-btn');
+
+    resumeLinks.forEach((link) => {
+      if (data) {
+        link.setAttribute('href', data);
+        link.setAttribute('download', name);
+      } else {
+        link.setAttribute('href', DEFAULT_RESUME_URL);
+        link.setAttribute('download', DEFAULT_RESUME_NAME);
+      }
+    });
+
+    const nameEl = document.getElementById('admin-resume-name');
+    if (nameEl) nameEl.textContent = data ? name : DEFAULT_RESUME_NAME;
+  }
+
+  // --- 6. INTERACTIVE ORGANIC CURSOR SUIT REVEAL ENGINE ---
   /**
    * - Base layer: black suit in light mode, white suit in dark mode
    * - Reveal layer: opposite suit shown through an organic cursor mask
@@ -552,7 +682,7 @@
     requestAnimationFrame(renderLoop);
   }
 
-  // --- 6. CUSTOM CURSOR SYSTEM ---
+  // --- 7. CUSTOM CURSOR SYSTEM ---
   function initCustomCursor() {
     const cursor = document.getElementById('custom-cursor');
     if (!cursor) return;
@@ -572,18 +702,30 @@
     requestAnimationFrame(cursorLoop);
 
     // Magnetic interaction listeners
+    bindCursorInteractives();
+  }
+
+  function bindCursorInteractives() {
+    const cursor = document.getElementById('custom-cursor');
+    if (!cursor) return;
+
     const interactives = document.querySelectorAll('a, button, input, textarea, .stat-card, .highlight-card, .skill-pill');
     interactives.forEach(el => {
+      if (el.dataset.cursorBound) return;
+      el.dataset.cursorBound = 'true';
       el.addEventListener('mouseenter', () => cursor.classList.add('is-hovering-interactive'));
       el.addEventListener('mouseleave', () => cursor.classList.remove('is-hovering-interactive'));
     });
   }
 
-  // --- 7. MAGNETIC HOVER BUTTONS ---
+  // --- 8. MAGNETIC HOVER BUTTONS ---
   function initMagneticElements() {
     const magneticBtns = document.querySelectorAll('.magnetic-btn');
 
     magneticBtns.forEach(btn => {
+      if (btn.dataset.magneticBound) return;
+      btn.dataset.magneticBound = 'true';
+
       btn.addEventListener('mousemove', (e) => {
         const rect = btn.getBoundingClientRect();
         const x = e.clientX - rect.left - rect.width / 2;
@@ -597,7 +739,7 @@
     });
   }
 
-  // --- 8. NAVIGATION & HEADER SCROLL ---
+  // --- 9. NAVIGATION & HEADER SCROLL ---
   function initNavigation() {
     const header = document.getElementById('site-header');
     const mobileBtn = document.getElementById('mobile-menu-btn');
@@ -629,7 +771,7 @@
     }
   }
 
-  // --- 9. CONTACT FORM & ACTIONS ---
+  // --- 10. CONTACT FORM & ACTIONS ---
   function initContactForm() {
     const form = document.getElementById('contact-form');
     const successMsg = document.getElementById('form-success-msg');
@@ -639,7 +781,26 @@
     if (form) {
       form.addEventListener('submit', (e) => {
         e.preventDefault();
+
+        const name = document.getElementById('form-name');
+        const email = document.getElementById('form-email');
+        const message = document.getElementById('form-message');
         const sendBtn = document.getElementById('send-message-btn');
+        const messageText = message ? message.value.trim() : '';
+
+        if (messageText) {
+          const messages = getStoredMessages();
+          messages.unshift({
+            id: createId(),
+            name: name ? name.value.trim() : 'Anonymous',
+            email: email ? email.value.trim() : '',
+            message: messageText,
+            date: new Date().toISOString(),
+            read: false
+          });
+          writeMessages(messages.slice(0, 200));
+        }
+
         if (sendBtn) {
           sendBtn.innerHTML = `<span>SENDING...</span>`;
           setTimeout(() => {
@@ -669,7 +830,7 @@
     }
   }
 
-  // --- 10. EDIT DETAILS MODAL SYSTEM ---
+  // --- 11. EDIT DETAILS MODAL SYSTEM ---
   function initEditModal() {
     const modal = document.getElementById('edit-modal');
     const openBtn = document.getElementById('open-edit-modal-btn');
@@ -732,8 +893,7 @@
           })
         };
 
-        window.PORTFOLIO_CONFIG = Object.assign({}, window.PORTFOLIO_CONFIG, updated);
-        localStorage.setItem('portfolio-custom-config', JSON.stringify(updated));
+        saveOverrides(updated);
 
         renderContentFromConfig();
         closeModal();
@@ -742,7 +902,264 @@
     }
   }
 
-  // --- 11. LIVE CODING STATS FETCHER ---
+  // --- 12. ADMIN CONTROL PANEL ---
+  function initAdminPanel() {
+    const modal = document.getElementById('admin-modal');
+    const openBtn = document.getElementById('admin-toggle-btn');
+    const closeBtn = document.getElementById('close-admin-modal-btn');
+    if (!modal || !openBtn || !closeBtn) return;
+
+    applySavedResume();
+    updateAdminMessageIndicators();
+    renderAdminMessagesList();
+    renderAdminProjectsList();
+
+    function showTab(tab) {
+      document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.adminTab === tab);
+        btn.setAttribute('aria-selected', btn.dataset.adminTab === tab ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-admin-panel]').forEach((panel) => {
+        panel.classList.toggle('active', panel.dataset.adminPanel === tab);
+      });
+      if (tab === 'projects') renderAdminProjectsList();
+      if (tab === 'messages') renderAdminMessagesList();
+      if (tab === 'resume') applySavedResume();
+    }
+
+    function openModal() {
+      modal.classList.add('active');
+      applySavedResume();
+      renderAdminProjectsList();
+      renderAdminMessagesList();
+      updateAdminMessageIndicators();
+    }
+
+    function closeModal() {
+      modal.classList.remove('active');
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+    });
+
+    document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => showTab(btn.dataset.adminTab));
+    });
+
+    const resumeFile = document.getElementById('admin-resume-file');
+    const uploadBtn = document.getElementById('admin-resume-upload-btn');
+    const resetResumeBtn = document.getElementById('admin-resume-reset-btn');
+
+    if (uploadBtn && resumeFile) {
+      uploadBtn.addEventListener('click', () => resumeFile.click());
+    }
+
+    if (resumeFile) {
+      resumeFile.addEventListener('change', () => {
+        const file = resumeFile.files && resumeFile.files[0];
+        if (!file) return;
+
+        if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+          showToast('Please choose a PDF file.');
+          resumeFile.value = '';
+          return;
+        }
+
+        if (file.size > 3 * 1024 * 1024) {
+          showToast('Please choose a PDF smaller than 3 MB.');
+          resumeFile.value = '';
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            localStorage.setItem(STORAGE_KEYS.resumeData, reader.result);
+            localStorage.setItem(STORAGE_KEYS.resumeName, file.name);
+            applySavedResume();
+            showToast('Resume updated successfully!');
+          } catch (err) {
+            localStorage.removeItem(STORAGE_KEYS.resumeData);
+            localStorage.removeItem(STORAGE_KEYS.resumeName);
+            showToast('That PDF is too large for this browser.');
+          }
+          resumeFile.value = '';
+        };
+        reader.onerror = () => {
+          showToast('Could not read that PDF file.');
+          resumeFile.value = '';
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (resetResumeBtn) {
+      resetResumeBtn.addEventListener('click', () => {
+        if (!window.confirm('Reset the resume to the default PDF?')) return;
+        localStorage.removeItem(STORAGE_KEYS.resumeData);
+        localStorage.removeItem(STORAGE_KEYS.resumeName);
+        applySavedResume();
+        showToast('Resume reset to the default PDF.');
+      });
+    }
+
+    function renderAdminProjectsList() {
+      const list = document.getElementById('admin-projects-list');
+      const count = document.getElementById('admin-project-count');
+      const projects = window.PORTFOLIO_CONFIG.projects || [];
+
+      if (count) count.textContent = `${projects.length} PROJECT${projects.length === 1 ? '' : 'S'}`;
+      if (!list) return;
+
+      if (!projects.length) {
+        list.innerHTML = '<p class="admin-empty">No projects yet. Use the form above to add one.</p>';
+        return;
+      }
+
+      list.innerHTML = projects.map((project) => `
+        <div class="admin-project-row">
+          <div class="admin-project-info">
+            <span class="admin-project-index">${escapeHtml(project.id)}</span>
+            <div>
+              <strong>${escapeHtml(project.title)}</strong>
+              <span>${escapeHtml(project.category || 'Project')}</span>
+            </div>
+          </div>
+          <button class="admin-mini-btn admin-remove-btn" type="button" data-remove-project="${escapeHtml(project.id)}">REMOVE</button>
+        </div>
+      `).join('');
+    }
+
+    function refreshProjectUI() {
+      renderContentFromConfig();
+      initMagneticElements();
+      bindCursorInteractives();
+      renderAdminProjectsList();
+    }
+
+    const projectForm = document.getElementById('admin-project-form');
+    if (projectForm) {
+      projectForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const getValue = (id) => {
+          const el = document.getElementById(id);
+          return el ? el.value.trim() : '';
+        };
+
+        const title = getValue('admin-project-title');
+        const description = getValue('admin-project-desc');
+        if (!title || !description) {
+          showToast('Project title and description are required.');
+          return;
+        }
+
+        const projects = (window.PORTFOLIO_CONFIG.projects || []).slice();
+        const maxId = projects.reduce((max, project) => Math.max(max, parseInt(project.id, 10) || 0), 0);
+
+        projects.push({
+          id: String(maxId + 1).padStart(2, '0'),
+          title,
+          category: getValue('admin-project-category') || 'Project',
+          description,
+          tags: getValue('admin-project-tags').split(',').map((tag) => tag.trim()).filter(Boolean),
+          metrics: getValue('admin-project-metric') || 'New Project',
+          liveUrl: getValue('admin-project-explore') || '#',
+          githubUrl: getValue('admin-project-source') || '#',
+          color: getValue('admin-project-color') || '#FF3F6C'
+        });
+
+        saveOverrides({ projects });
+        refreshProjectUI();
+        projectForm.reset();
+        const colorInput = document.getElementById('admin-project-color');
+        if (colorInput) colorInput.value = '#FF3F6C';
+        showToast('Project added successfully!');
+      });
+    }
+
+    const projectsList = document.getElementById('admin-projects-list');
+    if (projectsList) {
+      projectsList.addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('[data-remove-project]');
+        if (!removeBtn) return;
+        if (!window.confirm('Remove this project?')) return;
+
+        const projectId = removeBtn.getAttribute('data-remove-project');
+        const projects = (window.PORTFOLIO_CONFIG.projects || []).filter((project) => String(project.id) !== projectId);
+        saveOverrides({ projects });
+        refreshProjectUI();
+        showToast('Project removed.');
+      });
+    }
+
+    const messagesList = document.getElementById('admin-messages-list');
+    if (messagesList) {
+      messagesList.addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-message]');
+        if (toggleBtn) {
+          const messageId = toggleBtn.getAttribute('data-toggle-message');
+          const messages = getStoredMessages().map((msg) => (
+            String(msg.id) === messageId ? Object.assign({}, msg, { read: !msg.read }) : msg
+          ));
+          writeMessages(messages);
+          return;
+        }
+
+        const deleteBtn = e.target.closest('[data-delete-message]');
+        if (deleteBtn) {
+          if (!window.confirm('Delete this message?')) return;
+          const messageId = deleteBtn.getAttribute('data-delete-message');
+          writeMessages(getStoredMessages().filter((msg) => String(msg.id) !== messageId));
+        }
+      });
+    }
+
+    const refreshMessagesBtn = document.getElementById('admin-refresh-messages-btn');
+    if (refreshMessagesBtn) {
+      refreshMessagesBtn.addEventListener('click', () => {
+        renderAdminMessagesList();
+        updateAdminMessageIndicators();
+        showToast('Inbox refreshed.');
+      });
+    }
+
+    const clearMessagesBtn = document.getElementById('admin-clear-messages-btn');
+    if (clearMessagesBtn) {
+      clearMessagesBtn.addEventListener('click', () => {
+        if (!window.confirm('Delete all messages? This cannot be undone.')) return;
+        writeMessages([]);
+        showToast('All messages cleared.');
+      });
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.messages) {
+        updateAdminMessageIndicators();
+        renderAdminMessagesList();
+      }
+      if (e.key === STORAGE_KEYS.resumeData || e.key === STORAGE_KEYS.resumeName) {
+        applySavedResume();
+      }
+      if (e.key === STORAGE_KEYS.config) {
+        try {
+          const saved = e.newValue ? JSON.parse(e.newValue) : {};
+          window.PORTFOLIO_CONFIG = Object.assign({}, window.PORTFOLIO_CONFIG, saved);
+          refreshProjectUI();
+        } catch (err) {
+          // Ignore malformed storage updates.
+        }
+      }
+    });
+  }
+
+  // --- 13. LIVE CODING STATS FETCHER ---
   async function initLiveStatsFetcher() {
     // 1. Fetch GitHub Live Stats
     try {
@@ -819,7 +1236,7 @@
     requestAnimationFrame(update);
   }
 
-  // --- 12. TOAST NOTIFICATION UTILITY ---
+  // --- 14. TOAST NOTIFICATION UTILITY ---
   function showToast(message) {
     const container = document.getElementById('toast-container');
     if (!container) return;

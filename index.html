@@ -28,6 +28,12 @@
   <!-- Ambient Grain Overlay -->
   <div class="grain-overlay" aria-hidden="true"></div>
 
+  <!-- Small Admin Access Button -->
+  <button class="admin-toggle-btn" id="admin-toggle-btn" type="button" aria-label="Open Admin Panel" title="Admin Panel">
+    <i data-lucide="settings"></i>
+    <span class="admin-badge" id="admin-message-badge" hidden></span>
+  </button>
+
   <!-- Navigation -->
   <header class="site-header" id="site-header">
     <div class="header-inner container">
@@ -477,6 +483,113 @@
           <span class="cta-dot"></span>
           <span>SAVE & APPLY CHANGES</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN CONTROL PANEL -->
+  <div class="modal-backdrop" id="admin-modal">
+    <div class="modal-card admin-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3>ADMIN CONTROL PANEL</h3>
+          <p>Manage your resume, projects, and messages. Changes are saved in this browser.</p>
+        </div>
+        <button class="modal-close-btn" id="close-admin-modal-btn" aria-label="Close admin panel">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="admin-tabs" role="tablist">
+        <button class="admin-tab-btn active" data-admin-tab="resume" type="button" role="tab" aria-selected="true">RESUME</button>
+        <button class="admin-tab-btn" data-admin-tab="projects" type="button" role="tab" aria-selected="false">PROJECTS</button>
+        <button class="admin-tab-btn" data-admin-tab="messages" type="button" role="tab" aria-selected="false">
+          MESSAGES <span class="admin-tab-count" id="admin-message-tab-count"></span>
+        </button>
+      </div>
+
+      <div class="modal-body admin-modal-body">
+        <section class="admin-panel active" data-admin-panel="resume">
+          <p class="admin-hint">Upload a PDF to replace the resume used by both download buttons on the site.</p>
+          <div class="admin-resume-current">
+            <span class="admin-label">CURRENT FILE</span>
+            <strong id="admin-resume-name">Manikanta_Saran_Teja_Resume.pdf</strong>
+          </div>
+          <input type="file" id="admin-resume-file" accept="application/pdf" hidden />
+          <div class="admin-action-row">
+            <button class="cta-btn primary-cta" id="admin-resume-upload-btn" type="button">
+              <span class="cta-dot"></span>
+              <span>UPLOAD NEW PDF</span>
+            </button>
+            <button class="cta-btn secondary-cta" id="admin-resume-reset-btn" type="button">RESET TO DEFAULT</button>
+          </div>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="projects">
+          <form class="admin-project-form" id="admin-project-form">
+            <div class="modal-input-row">
+              <div class="form-group">
+                <label for="admin-project-title">PROJECT TITLE</label>
+                <input type="text" id="admin-project-title" placeholder="My New Project" required />
+              </div>
+              <div class="form-group">
+                <label for="admin-project-category">CATEGORY</label>
+                <input type="text" id="admin-project-category" placeholder="Full-Stack Web Application" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="admin-project-desc">DESCRIPTION</label>
+              <textarea id="admin-project-desc" rows="3" placeholder="What does this project do?" required></textarea>
+            </div>
+            <div class="modal-input-row">
+              <div class="form-group">
+                <label for="admin-project-tags">TAGS (COMMA SEPARATED)</label>
+                <input type="text" id="admin-project-tags" placeholder="Python, FastAPI, MongoDB" />
+              </div>
+              <div class="form-group">
+                <label for="admin-project-metric">KEY METRIC</label>
+                <input type="text" id="admin-project-metric" placeholder="Sub-Second Query Search" />
+              </div>
+            </div>
+            <div class="modal-input-row">
+              <div class="form-group">
+                <label for="admin-project-explore">EXPLORE PROJECT LINK</label>
+                <input type="url" id="admin-project-explore" placeholder="https://example.com" />
+              </div>
+              <div class="form-group">
+                <label for="admin-project-source">SOURCE CODE LINK</label>
+                <input type="url" id="admin-project-source" placeholder="https://github.com/..." />
+              </div>
+            </div>
+            <div class="form-group admin-color-row">
+              <label for="admin-project-color">ACCENT COLOR</label>
+              <input type="color" id="admin-project-color" value="#FF3F6C" />
+            </div>
+            <button class="cta-btn primary-cta" type="submit">
+              <span class="cta-dot"></span>
+              <span>ADD PROJECT</span>
+            </button>
+          </form>
+
+          <div class="admin-section-divider"></div>
+          <div class="admin-list-heading">
+            <span>CURRENT PROJECTS</span>
+            <span id="admin-project-count"></span>
+          </div>
+          <div class="admin-projects-list" id="admin-projects-list"></div>
+        </section>
+
+        <section class="admin-panel" data-admin-panel="messages">
+          <p class="admin-hint">Messages sent from the contact form on this browser are collected here.</p>
+          <div class="admin-list-heading">
+            <span>INBOX</span>
+            <div class="admin-inline-actions">
+              <button class="admin-mini-btn" id="admin-refresh-messages-btn" type="button">REFRESH</button>
+              <button class="admin-mini-btn" id="admin-clear-messages-btn" type="button">CLEAR ALL</button>
+            </div>
+          </div>
+          <div class="admin-messages-list" id="admin-messages-list"></div>
+        </section>
       </div>
     </div>
   </div>
