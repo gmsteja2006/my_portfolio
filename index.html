@@ -487,6 +487,34 @@
     </div>
   </div>
 
+  <!-- ADMIN PASSWORD GATE -->
+  <div class="modal-backdrop" id="admin-auth-modal">
+    <div class="modal-card admin-auth-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3>ADMIN ACCESS</h3>
+          <p>Enter the password to open the control panel.</p>
+        </div>
+        <button class="modal-close-btn" id="close-admin-auth-btn" aria-label="Close admin login">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form class="admin-auth-form" id="admin-auth-form">
+          <div class="form-group">
+            <label for="admin-password">PASSWORD</label>
+            <input type="password" id="admin-password" autocomplete="current-password" placeholder="Enter admin password" required />
+          </div>
+          <p class="admin-auth-error" id="admin-auth-error"></p>
+          <button class="cta-btn primary-cta" type="submit">
+            <span class="cta-dot"></span>
+            <span>UNLOCK ADMIN</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- ADMIN CONTROL PANEL -->
   <div class="modal-backdrop" id="admin-modal">
     <div class="modal-card admin-modal-card">

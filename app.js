@@ -14,6 +14,7 @@
   };
   const DEFAULT_RESUME_URL = 'assets/Manikanta_Saran_Teja_Resume.pdf';
   const DEFAULT_RESUME_NAME = 'Manikanta_Saran_Teja_Resume.pdf';
+  const ADMIN_PASSWORD = 'Teja@#12';
 
   // --- 1. CONFIGURATION & STATE ---
   let state = {
@@ -907,6 +908,11 @@
     const modal = document.getElementById('admin-modal');
     const openBtn = document.getElementById('admin-toggle-btn');
     const closeBtn = document.getElementById('close-admin-modal-btn');
+    const authModal = document.getElementById('admin-auth-modal');
+    const passwordForm = document.getElementById('admin-auth-form');
+    const passwordInput = document.getElementById('admin-password');
+    const authError = document.getElementById('admin-auth-error');
+    const closeAuthBtn = document.getElementById('close-admin-auth-btn');
     if (!modal || !openBtn || !closeBtn) return;
 
     applySavedResume();
@@ -939,13 +945,69 @@
       modal.classList.remove('active');
     }
 
-    openBtn.addEventListener('click', openModal);
+    function openAuthModal() {
+      if (!authModal || !passwordForm || !passwordInput) {
+        const entered = window.prompt('Enter admin password:');
+        if (entered === ADMIN_PASSWORD) {
+          openModal();
+        } else if (entered !== null) {
+          showToast('Incorrect admin password.');
+        }
+        return;
+      }
+
+      passwordInput.value = '';
+      if (authError) {
+        authError.textContent = '';
+        authError.classList.remove('visible');
+      }
+      authModal.classList.add('active');
+      window.setTimeout(() => passwordInput.focus(), 80);
+    }
+
+    function closeAuthModal() {
+      if (authModal) authModal.classList.remove('active');
+    }
+
+    function handlePasswordSubmit(e) {
+      e.preventDefault();
+      if (!passwordInput) return;
+
+      if (passwordInput.value === ADMIN_PASSWORD) {
+        closeAuthModal();
+        openModal();
+        return;
+      }
+
+      if (authError) {
+        authError.textContent = 'Incorrect password. Please try again.';
+        authError.classList.add('visible');
+      }
+      passwordInput.value = '';
+      passwordInput.focus();
+    }
+
+    openBtn.addEventListener('click', openAuthModal);
     closeBtn.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeModal();
     });
+
+    if (closeAuthBtn) closeAuthBtn.addEventListener('click', closeAuthModal);
+    if (passwordForm) passwordForm.addEventListener('submit', handlePasswordSubmit);
+    if (authModal) {
+      authModal.addEventListener('click', (e) => {
+        if (e.target === authModal) closeAuthModal();
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+      if (e.key !== 'Escape') return;
+      if (authModal && authModal.classList.contains('active')) {
+        closeAuthModal();
+      } else if (modal.classList.contains('active')) {
+        closeModal();
+      }
     });
 
     document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
