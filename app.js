@@ -1282,7 +1282,7 @@
 
     // 2. Fetch LeetCode Live Stats
     try {
-      const lcRes = await fetch('https://alfa-leetcode-api.onrender.com/manikantasaranteja_G/solved');
+      const lcRes = await fetch('https://alfa-leetcode-api.onrender.com/teja_gowthu/solved');
       if (lcRes.ok) {
         const lcData = await lcRes.json();
         const solved = lcData.solvedProblem;

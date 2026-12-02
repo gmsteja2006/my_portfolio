@@ -73,12 +73,12 @@ window.PORTFOLIO_CONFIG = {
     {
       id: "leetcode",
       platform: "LeetCode",
-      username: "manikantasaranteja_G",
+      username: "teja_gowthu",
       icon: "code-2",
       metric: "263 Solved",
       subtitle: "210 Hard • 36 Medium • 17 Easy",
       desc: "Practicing advanced data structures, dynamic programming, and algorithmic optimization.",
-      url: "https://leetcode.com/u/manikantasaranteja_G/",
+      url: "https://leetcode.com/u/teja_gowthu/",
       accent: "#FFA116",
       tag: "DSA & Problem Solving",
       live: true
