@@ -1223,6 +1223,42 @@
 
   // --- 13. LIVE CODING STATS FETCHER ---
   async function initLiveStatsFetcher() {
+    const refetchBtn = document.getElementById('refetch-stats-btn');
+    if (refetchBtn && !refetchBtn.dataset.bound) {
+      refetchBtn.dataset.bound = 'true';
+      refetchBtn.addEventListener('click', () => handleRefetchStats(refetchBtn));
+    }
+
+    await refetchCodingStats();
+  }
+
+  async function handleRefetchStats(btn) {
+    if (!btn || btn.disabled) return;
+
+    const label = btn.querySelector('span');
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    if (label) label.textContent = 'FETCHING';
+
+    try {
+      const results = await refetchCodingStats();
+      if (results.github && results.leetcode) {
+        showToast('Coding stats refreshed successfully.');
+      } else if (results.github || results.leetcode) {
+        showToast('Stats partially refreshed. Some services were unavailable.');
+      } else {
+        showToast('Could not fetch live stats right now.');
+      }
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      if (label) label.textContent = 'REFETCH';
+    }
+  }
+
+  async function refetchCodingStats() {
+    const results = { github: false, leetcode: false };
+
     // 1. Fetch GitHub Live Stats
     try {
       const ghRes = await fetch('https://api.github.com/users/gmsteja2006');
@@ -1238,6 +1274,7 @@
           ghSubEl.textContent = `${repos} Public Repos • ${ghData.followers} Followers`;
         }
         markLiveBadge('github');
+        results.github = true;
       }
     } catch (e) {
       console.log('GitHub live sync using fallback baseline.');
@@ -1258,6 +1295,7 @@
           lcSubEl.textContent = `${lcData.hardSolved} Hard • ${lcData.mediumSolved} Medium • ${lcData.easySolved} Easy`;
         }
         markLiveBadge('leetcode');
+        results.leetcode = true;
       }
     } catch (e) {
       console.log('LeetCode live sync using fallback baseline.');
@@ -1266,6 +1304,8 @@
     // Mark verified platforms as live synced
     markLiveBadge('codechef');
     markLiveBadge('hackerrank');
+
+    return results;
   }
 
   function markLiveBadge(id) {
