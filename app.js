@@ -1256,6 +1256,46 @@
     }
   }
 
+  async function fetchLeetCodeStats() {
+    const username = ((window.PORTFOLIO_CONFIG && window.PORTFOLIO_CONFIG.codingProfiles) || [])
+      .find(p => p.id === 'leetcode')?.username || 'teja_gowthu';
+
+    const endpoints = [
+      {
+        url: `https://alfa-leetcode-api.onrender.com/${username}/solved`,
+        parse: d => ({ solved: d.solvedProblem, easy: d.easySolved, medium: d.mediumSolved, hard: d.hardSolved })
+      },
+      {
+        url: `https://leetcode-api-faisalshohag.vercel.app/${username}`,
+        parse: d => ({ solved: d.totalSolved, easy: d.easySolved, medium: d.mediumSolved, hard: d.hardSolved })
+      }
+    ];
+
+    for (const ep of endpoints) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        const sep = ep.url.includes('?') ? '&' : '?';
+        const res = await fetch(`${ep.url}${sep}_=${Date.now()}`, {
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        clearTimeout(timer);
+        if (!res.ok) {
+          console.log(`LeetCode endpoint returned ${res.status}: ${ep.url}`);
+          continue;
+        }
+        const stats = ep.parse(await res.json());
+        if (typeof stats.solved === 'number' && !isNaN(stats.solved)) {
+          return stats;
+        }
+      } catch (e) {
+        console.log(`LeetCode endpoint failed: ${ep.url}`, e);
+      }
+    }
+    throw new Error('All LeetCode endpoints failed');
+  }
+
   async function refetchCodingStats() {
     const results = { github: false, leetcode: false };
 
@@ -1282,23 +1322,19 @@
 
     // 2. Fetch LeetCode Live Stats
     try {
-      const lcRes = await fetch('https://alfa-leetcode-api.onrender.com/teja_gowthu/solved');
-      if (lcRes.ok) {
-        const lcData = await lcRes.json();
-        const solved = lcData.solvedProblem;
-        const lcMetricEl = document.getElementById('metric-leetcode');
-        const lcSubEl = document.getElementById('metric-sub-leetcode');
-        if (lcMetricEl && solved !== undefined) {
-          animateValue(lcMetricEl, parseInt(lcMetricEl.textContent) || 0, solved, `${solved} Solved`);
-        }
-        if (lcSubEl && lcData.hardSolved !== undefined) {
-          lcSubEl.textContent = `${lcData.hardSolved} Hard • ${lcData.mediumSolved} Medium • ${lcData.easySolved} Easy`;
-        }
-        markLiveBadge('leetcode');
-        results.leetcode = true;
+      const lcData = await fetchLeetCodeStats();
+      const lcMetricEl = document.getElementById('metric-leetcode');
+      const lcSubEl = document.getElementById('metric-sub-leetcode');
+      if (lcMetricEl) {
+        animateValue(lcMetricEl, parseInt(lcMetricEl.textContent) || 0, lcData.solved, `${lcData.solved} Solved`);
       }
+      if (lcSubEl) {
+        lcSubEl.textContent = `${lcData.hard} Hard • ${lcData.medium} Medium • ${lcData.easy} Easy`;
+      }
+      markLiveBadge('leetcode');
+      results.leetcode = true;
     } catch (e) {
-      console.log('LeetCode live sync using fallback baseline.');
+      console.log('LeetCode live sync using fallback baseline.', e);
     }
 
     // Mark verified platforms as live synced
