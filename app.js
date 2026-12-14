@@ -1271,6 +1271,14 @@
       {
         url: `https://leetcode-api-faisalshohag.vercel.app/${username}`,
         parse: d => ({ solved: d.totalSolved, easy: d.easySolved, medium: d.mediumSolved, hard: d.hardSolved })
+      },
+      {
+        url: `https://leetcode-api-pied.vercel.app/user/${username}`,
+        parse: d => {
+          const a = (d.submitStats && d.submitStats.acSubmissionNum) || [];
+          const g = k => (a.find(x => x.difficulty === k) || {}).count;
+          return { solved: g('All'), easy: g('Easy'), medium: g('Medium'), hard: g('Hard') };
+        }
       }
     ];
 
