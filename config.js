@@ -121,6 +121,19 @@ window.PORTFOLIO_CONFIG = {
       accent: "#8B5CF6",
       tag: "Source Code & Projects",
       live: true
+    },
+    {
+      id: "geeksforgeeks",
+      platform: "GeeksforGeeks",
+      username: "gowthumanikanay50",
+      icon: "code",
+      metric: "14 Solved",
+      subtitle: "Coding Score 18 • Institute Rank 2463",
+      desc: "Practicing data structures and algorithms through topic-wise problem solving.",
+      url: "https://www.geeksforgeeks.org/profile/gowthumanikanay50",
+      accent: "#2F8D46",
+      tag: "DSA & Problem Solving",
+      live: true
     }
   ],
 
